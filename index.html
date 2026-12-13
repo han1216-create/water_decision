@@ -1,13 +1,153 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf" content="{{csrf}}"><title>清流智检2.0 · AI水域智能巡检</title><link rel="stylesheet" href="/static/style.css?v=21"><script defer src="/static/app.js?v=21"></script></head><body>
-{% if not user %}<main class="login"><div class="brandpanel"><div class="mark">◈</div><div class="eyebrow">AQUA VISION / 02</div><h1>清流智检<span>2.0</span></h1><p>AI水域智能巡检与治理决策平台</p><div class="waves"></div><div class="brandfoot">计算机视觉 × 环境治理 × 智能决策</div></div><div class="loginpanel"><button id="theme" class="ghost theme">切换主题 ◐</button><div class="eyebrow">SMART WATER MANAGEMENT</div><h2 id="authTitle">欢迎登录</h2><p class="muted">开启你的智能水域巡检工作台</p><form id="authForm"><label>用户名<input id="username" autocomplete="username" required minlength="2" maxlength="32" placeholder="输入用户名"></label><label>密码<input id="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="至少8个字符"></label><label id="inviteRow" hidden>邀请码（如已启用）<input id="invite" type="password"></label><button class="primary full" id="authSubmit">登录系统</button><button type="button" class="ghost full" id="authSwitch">没有账号？立即注册</button><p id="authError" role="alert" class="error"></p></form><small>课程实践原型 · 不替代人工现场核查</small></div></main>
-{% else %}<div class="shell"><aside><div class="brand"><span class="mark">◈</span><div>清流智检 <b>2.0</b><small>AQUA VISION AI</small></div></div><div class="navlabel">工作空间 / WORKSPACE</div><nav><button data-page="dashboard" class="active">▦　数据驾驶舱</button><button data-page="image">▧　图片智能检测</button><button data-page="video">▷　视频智能检测</button><button data-page="live">◎　实时视频监测</button><button data-page="ai">✧　AI治理助手</button><button data-page="history">◷　历史检测记录</button><button data-page="reports">▤　智能报告中心</button><button data-page="model">◇　模型实验中心</button><button data-page="settings">⚙　系统设置</button></nav><div class="sidefoot"><span class="dot"></span> YOLO26s · 本地推理引擎<br><small>人工智能2401班 第3组</small></div></aside><main class="workspace"><header><div><small class="muted">清流智检 / 智能巡检平台</small><h2 id="pageTitle">数据驾驶舱</h2></div><div class="actions"><button id="theme" class="ghost">◐ 主题</button><span class="avatar">{{user[0]}}</span><span>{{user}}</span><button id="logout" class="ghost">退出</button></div></header><div id="notice" role="status" hidden></div>
-<section id="dashboard" class="page"><div class="hero"><div><div class="eyebrow">AI-POWERED WATER INSPECTION</div><h1>让水域巡检<br>更直观、更智能。</h1><p>从自主训练的目标检测模型，到可追溯的治理辅助决策。</p><button class="primary" data-go="image">开始智能巡检 →</button></div><div class="heroart"><div class="radar"><i></i><i></i><i></i><i></i><span>YOLO<br><b>26s</b></span></div></div></div><div class="metrics" id="metrics"></div><div class="grid2"><article><h3>近7日巡检任务</h3><div id="trend" class="trend"></div></article><article><h3>图片检测类别分布</h3><div id="distribution"></div><small class="muted">只累计图片检测框，不与视频轨迹计数混用。</small></article></div><article><h3>最近巡检</h3><div id="recent"></div></article></section>
-<section id="image" class="page" hidden><div class="intro"><h1>图片智能检测</h1><p>使用你们训练的best.pt识别三类水面漂浮物。</p></div><article><div class="controls"><label>上传图片<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp,image/bmp"></label><label>内置样本<select id="imageSample"><option value="">选择样本</option>{% for d in demos if d.endswith('.jpg') %}<option>{{d}}</option>{% endfor %}</select></label><label>置信度 <output id="imageVal">25%</output><input id="imageConf" type="range" min="5" max="95" value="25"></label><button id="detect" class="primary">运行YOLO26s检测</button></div><div id="imageMsg" class="muted"></div></article><div class="grid2"><article><h3>原始图像</h3><img id="original" class="preview" alt="等待上传图片" hidden><div id="originalEmpty" class="empty">等待输入图片</div></article><article><h3>模型检测结果</h3><img id="result" class="preview" alt="检测结果" hidden><div id="resultEmpty" class="empty">等待模型推理</div><div id="imageDownload"></div></article></div><div id="imageCounts" class="metrics"></div><article><h3>目标检测明细</h3><div id="details" class="muted">暂无检测结果</div></article></section>
-<section id="video" class="page" hidden><div class="intro"><h1>视频智能检测</h1><p>逐帧检测与ByteTrack跟踪，输出带ID的视频。轨迹数为估算值。</p></div><article><div class="controls"><label>上传视频（≤100MB，最长180秒）<input id="videoFile" type="file" accept="video/*"></label><label>演示视频<select id="videoSample"><option value="">选择样本</option>{% for d in demos if d.endswith('.mp4') %}<option value="{{d}}">演示视频 {{loop.index}}</option>{% endfor %}</select></label><label>置信度 <output id="videoVal">25%</output><input id="videoConf" type="range" min="5" max="95" value="25"></label><button id="runVideo" class="primary">开始视频分析</button></div><progress id="progress" max="100" value="0"></progress><p id="videoMsg" class="muted">等待视频任务</p></article><div class="grid2"><article><h3>原视频</h3><video id="videoInput" controls playsinline></video></article><article><h3>检测输出（静音）</h3><video id="videoOutput" controls playsinline></video><div id="videoDownload"></div></article></div><div class="metrics" id="videoCounts"></div></section>
-<section id="live" class="page" hidden><div class="intro"><h1>实时视频监测</h1><p>浏览器摄像头 → 连续画面传输 → YOLO26s推理。速度取决于网络和GPU。</p></div><article><div class="controls"><label>置信度 <output id="liveVal">25%</output><input id="liveConf" type="range" min="5" max="95" value="25"></label><button id="startCam" class="primary">开启摄像头</button><button id="stopCam" class="ghost">停止监测</button></div><p id="liveMsg" class="muted">需要浏览器授权，远程访问须使用HTTPS。</p></article><div class="grid2"><article><h3>实时输入</h3><video id="camera" autoplay muted playsinline></video></article><article><h3>实时推理画面</h3><img id="liveOutput" class="preview" alt="等待实时检测" hidden></article></div><div class="metrics" id="liveCounts"></div><p class="muted">实时模式显示当前帧目标数，不跨帧累加，不保存摄像头画面。</p></section>
-<section id="ai" class="page" hidden><div class="intro"><h1>AI治理助手 <span class="tag" id="aiMode">检测连接状态</span></h1><p>依据真实检测记录与现场信息，提供人工巡检辅助建议。</p></div><div class="aiUsage" id="aiUsage">正在读取本网站调用统计…</div><div class="grid2 aiGrid"><article><h3>巡检上下文</h3><label>关联检测记录<select id="aiRecord"><option value="">不关联记录</option></select></label><div id="recordSummary" class="recordSummary muted">尚未关联检测记录</div><label>现场条件<textarea id="site" rows="5" placeholder="如：校园河道，水流缓慢，岸边可达，存在水面反光"></textarea></label><button id="preset" class="ghost">生成分类清理方案</button><p class="muted">只将选中的统计信息、现场描述和问题发送至大模型，不发送图片或视频。</p></article><article><h3>智能问答</h3><div id="chat" class="chat"><div class="bubble">你好，我可以帮助分析检测结果并整理巡检建议。请先选择检测记录或描述现场条件。</div></div><label>输入问题<textarea id="question" rows="3" placeholder="这些漂浮物应该如何分类清理？"></textarea></label><button id="ask" class="primary">发送问题</button><button id="clearChat" class="ghost">清空对话</button><button id="saveAdvice" class="ghost">下载最新建议</button></article></div></section>
-<section id="history" class="page" hidden><div class="intro"><h1>历史检测记录</h1><p>当前账号的图片与视频巡检记录。</p></div><article><div class="controls"><input id="search" placeholder="搜索文件名称或检测方式"><button id="refresh" class="ghost">刷新记录</button></div><div id="historyTable"></div></article></section>
-<section id="reports" class="page" hidden><div class="intro"><h1>智能报告中心</h1><p>下载真实检测数据与分类统计报告（TXT）。AI建议可从治理助手单独导出。</p></div><article id="reportList"></article></section>
-<section id="model" class="page" hidden><div class="intro"><h1>模型实验中心</h1><p>从数据清洗到模型选型，呈现小组三组实验成果。</p></div><article><h3>训练结束后的验证结果</h3><div class="scroll"><table><thead><tr><th>指标</th><th>A · YOLO26n</th><th>B · YOLO26n</th><th>C · YOLO26s</th></tr></thead><tbody><tr><td>Precision</td><td>0.570</td><td>0.648</td><td>0.6818</td></tr><tr><td>Recall</td><td>0.563</td><td>0.608</td><td>0.6832</td></tr><tr><td>mAP50</td><td>0.532</td><td>0.628</td><td>0.6896</td></tr><tr><td>mAP50-95</td><td>0.279</td><td>0.328</td><td>0.3759</td></tr></tbody></table></div><p class="muted">数据划分和增强版本存在差异，不属于严格单因素控制实验。C组采用单独验证结果。</p></article><article><h3>实验组C原始训练曲线</h3><img class="preview white" src="/static/experiments/results.png" alt="训练曲线"></article><div class="grid2"><article><h3>PR曲线</h3><img class="preview white" src="/static/experiments/BoxPR_curve.png" alt="PR曲线"></article><article><h3>混淆矩阵</h3><img class="preview white" src="/static/experiments/confusion_matrix.png" alt="混淆矩阵"></article></div></section>
-<section id="settings" class="page" hidden><div class="intro"><h1>系统设置</h1><p>本地运行状态与远程访问说明。</p></div><article><h3>服务状态</h3><div id="systemStatus"></div><p>大模型密钥由服务器端.env文件配置，网页不会展示密钥。</p><p>远程访问需要部署HTTPS入口并设置邀请码。具体步骤见压缩包内的README。</p><button data-go="dashboard" class="ghost">返回驾驶舱</button></article></section>
-<footer>清流智检2.0 · 课程实践原型 · 所有检测与建议均需人工核查</footer></main></div>{% endif %}</body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>清流智检 · 水面漂浮物智能检测与清理辅助系统</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body><div style="position:sticky;top:0;background:#fff1cf;color:#685126;font-size:13px;text-align:center;padding:8px;z-index:9999">这是【界面预览】，仅展示外观；真正检测请双击“启动网站.bat”并访问 http://127.0.0.1:5000</div>
+<div class="shell">
+  <aside class="sidebar">
+    <a href="/" class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 36 36"><path d="M5 12c5-5 10-5 15 0s8 5 11 1M5 20c5-5 10-5 15 0s8 5 11 1M5 28c5-5 10-5 15 0s8 5 11 1"/></svg></span>
+      <span><strong>清流智检</strong><small>AQUA VISION LAB</small></span>
+    </a>
+    <p class="sidebar-caption">应用导航</p>
+    <nav aria-label="功能导航">
+      <a class="navlink current" href="#overview"><span class="navicon">▦</span> 工作台总览</a>
+      <a class="navlink" href="#detect"><span class="navicon">◎</span> 智能目标检测</a>
+      <a class="navlink" href="#advice"><span class="navicon">◇</span> AI 清理决策</a>
+      <a class="navlink" href="#details"><span class="navicon">▤</span> 识别记录</a>
+      <a class="navlink" href="#technical"><span class="navicon">◫</span> 技术说明</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="side-status"><span class="dot"></span><div><strong>YOLO26s 引擎</strong><small>本地模型 · 三类别检测</small></div></div>
+      <div class="side-tiny">产品原型 v1.1<br>水域智能巡检 / 决策辅助</div>
+    </div>
+  </aside>
+  <div class="workspace" id="overview">
+    <header class="topbar">
+      <div class="breadcrumb">水环境数字治理 <span>/</span> 监测分析平台 <span>/</span> <b>工作台</b></div>
+      <div class="top-meta"><span class="top-pill"><i></i> 本地服务</span><span class="top-pill pale">CUDA GPU 推理</span></div>
+    </header>
+    <main class="container">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="overline"><span class="overline-line"></span> INTELLIGENT WATER MONITORING · 01</div>
+          <h1>水面漂浮物<span>智能检测</span><br>与清理决策辅助系统</h1>
+          <p>将 YOLO26s 目标检测与治理建议相结合，从水面图像到可核查的清理方案，形成一条清晰、可靠的辅助决策流程。</p>
+          <div class="hero-tags"><span>YOLO26s 深度学习</span><span>三类别目标识别</span><span>规则与大模型双模式</span></div>
+        </div>
+        <div class="hero-diagram" aria-label="系统工作流程">
+          <div class="diagram-label">SYSTEM WORKFLOW</div>
+          <div class="diagram-step d1"><span>01</span><b>图像输入</b><small>水域实景</small></div>
+          <div class="diagram-arrow">↓</div>
+          <div class="diagram-step d2"><span>02</span><b>YOLO26s 分析</b><small>定位 · 分类 · 计数</small></div>
+          <div class="diagram-arrow">↓</div>
+          <div class="diagram-step d3"><span>03</span><b>清理决策建议</b><small>规则 / 可选大模型</small></div>
+          <div class="diagram-foot">从感知到行动建议 · 人工审核闭环</div>
+        </div>
+      </section>
+      
+      <section class="summary-row" id="result" aria-label="检测统计">
+        <div class="metric-card"><div class="metric-meta">检测目标总数<span class="metric-icon">∑</span></div><div class="metric-num">—</div><div class="metric-sub">当前图片中识别出的目标</div></div>
+        <div class="metric-card"><div class="metric-meta"><i class="legend blue"></i>塑料垃圾<span class="metric-tag">CLASS 00</span></div><div class="metric-num">—</div><div class="metric-sub">Plastic Waste</div></div>
+        <div class="metric-card"><div class="metric-meta"><i class="legend green"></i>自然漂浮物<span class="metric-tag">CLASS 01</span></div><div class="metric-num">—</div><div class="metric-sub">Natural Debris</div></div>
+        <div class="metric-card"><div class="metric-meta"><i class="legend gold"></i>其他杂物<span class="metric-tag">CLASS 02</span></div><div class="metric-num">—</div><div class="metric-sub">Other Objects</div></div>
+      </section>
+      <div class="section-heading" id="detect"><div><span class="section-num">01</span><div><h2>图像智能检测</h2><p>上传水面图片，由本地模型自动标注目标</p></div></div><span class="section-aux">IMAGE ANALYSIS</span></div>
+      <div class="detection-grid">
+        <section class="panel upload-panel">
+          <div class="panel-header"><h3>图像上传</h3><span class="muted">支持 JPG、PNG、WEBP、BMP</span></div>
+          <form method="post" action="##result" enctype="multipart/form-data" id="detect-form">
+            <label class="dropzone" id="dropzone">
+              <input type="file" name="image" id="input-file" accept="image/jpeg,image/png,image/webp,image/bmp" required>
+              <span class="drop-icon">⇧</span>
+              <b id="file-title">将图像拖入此处，或点击上传</b>
+              <span class="drop-hint" id="file-hint">最大 15 MB · 建议使用清晰的水面实景图</span>
+              <img id="local-preview" alt="待检测图片" hidden>
+            </label>
+            <div class="setting-label"><label for="confidence">检测置信度阈值</label><strong id="confidence-view">25%</strong></div>
+            <input type="range" id="confidence" name="confidence" min="0.05" max="0.90" step="0.05" value="0.25">
+            <div class="setting-help"><span>低阈值 · 检出更多</span><span>高阈值 · 结果更严格</span></div>
+            <button type="submit" class="btn btn-primary" id="detect-button">运行 YOLO26s 检测 <span>↗</span></button>
+          </form>
+          <div class="privacy">⌁ 图片在本机运行与保存；未主动发往外部模型服务。</div>
+        </section>
+        <section class="panel result-panel">
+          <div class="panel-header"><h3>识别结果</h3><span class="muted">等待检测</span></div>
+          
+            <div class="result-placeholder">
+              <div class="water-art"><span class="water-sun"></span><span class="waterline w1"></span><span class="waterline w2"></span><span class="scan-brackets">⌗</span></div>
+              <strong>等待图像检测</strong><p>识别完成后，此处将显示带有类别、置信度和定位框的水面图像。</p>
+            </div>
+            <div class="result-footer dimmed">○ 模型待命 <span>结果将保存在本地</span></div>
+          
+        </section>
+      </div>
+      <div class="section-heading" id="advice"><div><span class="section-num mint">02</span><div><h2>AI 清理决策辅助</h2><p>将检测结果转化为巡检重点、清理顺序与安全提醒</p></div></div><span class="section-aux">DECISION ASSISTANT</span></div>
+      <div class="advice-grid">
+        <section class="panel advice-input">
+          <div class="panel-header"><h3>现场条件</h3><span class="tiny-tag">增强建议准确性</span></div>
+          <form action="##advice" method="post">
+            <input type="hidden" name="id" value="">
+            <label class="field-label" for="scene">水域类型</label>
+            <select name="scene" id="scene" disabled>
+              <option value="河道" >河道</option><option value="湖泊" >湖泊</option><option value="城市景观水体" >城市景观水体</option><option value="其他水域" >其他水域</option>
+            </select>
+            <div class="field-two">
+              <div><label class="field-label" for="flow">水流情况</label><select name="flow" id="flow" disabled><option value="未知" >未知</option><option value="平缓" >平缓</option><option value="湍急" >湍急</option></select></div>
+              <div><label class="field-label" for="access">岸边可达性</label><select name="access" id="access" disabled><option value="未知" >未知</option><option value="容易到达" >容易到达</option><option value="不易到达" >不易到达</option></select></div>
+            </div>
+            <label class="field-label" for="remark">补充现场情况 <small>选填</small></label>
+            <textarea id="remark" name="remark" maxlength="180" rows="3" placeholder="例如：垃圾集中在桥墩附近、清理船暂时无法靠近……" disabled></textarea>
+            <label class="llm-choice unavailable"><input type="checkbox" name="use_llm" value="yes" disabled>
+              <span><b>启用联网大模型辅助分析</b><small>尚未配置 API · 默认使用本地规则建议</small></span></label>
+            <button class="btn btn-mint" type="submit" disabled>生成清理建议 <span>→</span></button>
+            <p class="form-note">请先完成上方图片检测，再生成针对本图的治理建议。</p>
+          </form>
+        </section>
+        <section class="panel advice-result">
+          <div class="panel-header"><h3>清理方案建议</h3><span class="muted">等待生成</span></div>
+          
+            <div class="advice-blank"><div class="advice-symbol">✧</div><strong>从识别结果走向治理建议</strong><p>系统结合漂浮物类别、数量及现场条件，整理核查优先级和安全清理步骤。<br>默认离线可用，配置密钥后可选用大模型扩展分析。</p><div class="suggestion-tags"><span>分类清理</span><span>优先级建议</span><span>安全提醒</span><span>复测记录</span></div></div>
+          
+        </section>
+      </div>
+      <div class="section-heading" id="details"><div><span class="section-num warm">03</span><div><h2>检测明细与技术依据</h2><p>保留模型输出，支持复核与追溯</p></div></div><span class="section-aux">TRACEABILITY</span></div>
+      <section class="panel table-panel">
+        
+          <div class="no-table">完成首次图片检测后，这里会显示逐项识别记录与置信度。</div>
+        
+      </section>
+      <footer class="tech-footer" id="technical"><strong>关于本系统</strong><p>核心模型：YOLO26s · 三类水面漂浮物检测 · 本地 Flask + Python。<br>数据增强：水面区域约束 Copy-Paste + 标签同步。AI 建议是辅助信息，不代表权威清理政策，不能替代现场人员判断。</p><div class="footer-right">清流智检 · 学习项目原型 · v1.1</div></footer>
+    </main>
+  </div>
+</div>
+<script>
+const input = document.getElementById('input-file');
+const zone = document.getElementById('dropzone');
+const preview = document.getElementById('local-preview');
+const fileTitle = document.getElementById('file-title');
+const fileHint = document.getElementById('file-hint');
+function setPreview(file){
+  if(!file) return;
+  fileTitle.textContent = file.name;
+  fileHint.textContent = (file.size / (1024*1024)).toFixed(2) + ' MB · 图像已就绪';
+  if(file.type.startsWith('image/')){
+    if(preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+    let url=URL.createObjectURL(file); preview.src=url; preview.dataset.url=url; preview.hidden=false;
+  }
+}
+input.addEventListener('change',()=>setPreview(input.files[0]));
+['dragenter','dragover'].forEach(evt=>zone.addEventListener(evt,e=>{e.preventDefault();zone.classList.add('drag-active');}));
+['dragleave','drop'].forEach(evt=>zone.addEventListener(evt,e=>{e.preventDefault();zone.classList.remove('drag-active');}));
+zone.addEventListener('drop',e=>{const f=e.dataTransfer.files;if(f.length){const d=new DataTransfer();d.items.add(f[0]);input.files=d.files;setPreview(f[0]);}});
+const confidence = document.getElementById('confidence');
+confidence.addEventListener('input',()=>document.getElementById('confidence-view').textContent=Math.round(100*Number(confidence.value))+'%');
+document.getElementById('detect-form').addEventListener('submit',()=>{const btn=document.getElementById('detect-button');btn.disabled=true;btn.textContent='正在进行模型检测…';});
+</script>
+<script>document.querySelectorAll("form").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();alert("这是静态界面预览。请启动本地网站后进行真实检测。");}));</script></body>
+</html>
